@@ -12,7 +12,7 @@ function loadSave() {
   if (save.coins === undefined) save.coins = 50; save.beaten = save.beaten || 0;
   save.owned = Array.from(new Set([...(save.owned || []), ...FREE_ITEMS]));
   save.rival = save.rival || { stage: 0, wins: 0, losses: 0 };
-  save.best = save.best || {};
+  save.best = save.best || {}; save.ach = save.ach || {};
 }
 function writeSave() { try { localStorage.setItem(SAVE_KEY, JSON.stringify(save)); } catch (e) {} }
 function grantRewards(xp, coins) {
@@ -20,6 +20,7 @@ function grantRewards(xp, coins) {
   f.xp += xp; save.coins += coins;
   while (f.xp >= xpNeeded(f.level)) { f.xp -= xpNeeded(f.level); f.level++; f.points += POINTS_PER_LEVEL; }
   writeSave();
+  if (f.level >= 5) unlockAch('lvl5'); if (f.level >= 10) unlockAch('lvl10');
   return f.level - start;
 }
 
@@ -27,7 +28,7 @@ function grantRewards(xp, coins) {
 let AC = null;
 function audio() { if (!AC) { try { AC = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) {} } if (AC && AC.state === 'suspended') AC.resume(); return AC; }
 function sfx(type) {
-  const ac = AC; if (!ac) return;
+  const ac = AC; if (!ac || !settings.sound) return;
   const t = ac.currentTime, g = ac.createGain(); g.connect(ac.destination);
   if (type === 'bell') {
     [0, 0.35].forEach(d => { const o = ac.createOscillator(), gg = ac.createGain(); o.type = 'triangle'; o.frequency.value = 1320; o.connect(gg); gg.connect(ac.destination);
@@ -45,7 +46,7 @@ function sfx(type) {
   const fl = ac.createBiquadFilter(); fl.type = 'lowpass'; fl.frequency.value = type === 'heavy' ? 600 : type === 'block' ? 2500 : 1200;
   src.connect(fl); fl.connect(g); g.gain.value = type === 'heavy' ? 0.9 : 0.5; src.start(t);
 }
-function buzz(ms) { try { navigator.vibrate && navigator.vibrate(ms); } catch (e) {} }
+function buzz(ms) { if (!settings.vibe) return; try { navigator.vibrate && navigator.vibrate(ms); } catch (e) {} }
 
 /* ---------- Scenes ---------- */
 function setScene(s) {
@@ -58,6 +59,7 @@ function setScene(s) {
   $('ctlTrainWrap').style.display = s === 'train' ? 'block' : 'none';
   if (canvasScene) resize();
   window.scrollTo(0, 0);
+  Music.play(s === 'fight' ? 'fight' : 'gym');
 }
 function panelHeader(title, extra) {
   return `<div class="row" style="justify-content:space-between;align-items:center;margin-bottom:8px">
@@ -113,11 +115,17 @@ function renderCreate() {
     if (editing) { Object.assign(save.fighter, { name: d.name, skin: d.skin, style: d.style, hairColor: d.hairColor, trunks: d.trunks, gloves: d.gloves }); writeSave(); renderLocker(); }
     else {
       save = { fighter: Object.assign({}, d, { level: 1, xp: 0, points: START_POINTS, spent: {}, wins: 0, losses: 0 }), beaten: 0, coins: 50,
-        owned: FREE_ITEMS.slice(), rival: { stage: 0, wins: 0, losses: 0 }, best: {} };
+        owned: FREE_ITEMS.slice(), rival: { stage: 0, wins: 0, losses: 0 }, best: {}, ach: {} };
       writeSave(); GY = null; enterGym();
-      setTimeout(() => alertBox(`<h2>WELCOME TO THE GYM!</h2><p>Walk with ◀ ▶ or tap a station to go there.</p>
-        <p><b>LOCKER</b> – spend your ${START_POINTS} stat points · <b>COACH</b> – moves & combos · <b>BAGS / ROPE</b> – training for XP & coins · <b>SHOP</b> – gear · <b>RING</b> – fights.</p>
-        <p>Here are 50 coins to get you started. Good luck, ${esc(d.name)}!</p>`), 300);
+      setTimeout(() => {
+        const m = document.createElement('div'); m.className = 'modal';
+        m.innerHTML = `<div class="card" style="max-width:520px;font-size:14px"><h2>WELCOME TO THE GYM, ${esc(d.name).toUpperCase()}!</h2>
+          <p>Tap the buttons at the bottom to go anywhere: <b>Locker</b> (stats), <b>Coach</b> (moves), <b>bags & rope</b> (training), <b>Shop</b>, <b>Ring</b> (fights).</p>
+          <p>Here are 50 coins to start. Want Coach Abe to show you the basics first? (1 minute, you can't get hurt)</p>
+          <div class="row" style="justify-content:flex-end"><button class="btn" data-n>Skip</button><button class="btn gold" data-y>Start tutorial</button></div></div>`;
+        m.querySelector('[data-n]').onclick = () => m.remove(); m.querySelector('[data-y]').onclick = () => { m.remove(); startPractice(); };
+        document.body.appendChild(m);
+      }, 300);
     }
   };
 }
@@ -150,6 +158,8 @@ function renderLocker() {
         </div>
       </div>
       <div class="card muted">Power = punch damage · Speed = hand & foot speed · Stamina = energy & recovery · Chin = health & getting up · Defense = damage reduction</div>
+      <div class="card"><h2>🏆 TROPHIES (${Object.keys(save.ach).length}/${ACHIEVEMENTS.length})</h2>
+        ${ACHIEVEMENTS.map(a => `<div style="font-size:12px;margin:3px 0;${save.ach[a.id] ? '' : 'opacity:.5'}">${save.ach[a.id] ? '✅' : '⬜'} <b>${a.name}</b> — ${a.desc} <span style="color:#f2c94c">+${a.coins}◉</span></div>`).join('')}</div>
       <div class="row" style="justify-content:flex-end"><button class="btn small red" id="resetSave">Delete fighter</button></div>
     </div>
   </div>`;
@@ -200,7 +210,10 @@ function renderRing() {
       <button class="btn small" id="rivalBtn" style="background:#9333ea">Face rival</button></div></div>` :
     (r.stage >= 3 ? `<div class="card muted">⚡ You beat your rival ${RIVAL.name} for good. Record vs rival: ${r.wins}W-${r.losses}L</div>` :
       `<div class="card muted">⚡ Your rival will show up after more ladder wins…</div>`);
-  el.innerHTML = panelHeader('THE RING') + rivalCard + `<div class="card" style="padding:4px 6px"><h2 style="margin:4px 2px">FIGHT LADDER</h2>
+  const practiceCard = `<div class="card"><div class="row" style="align-items:center;justify-content:space-between">
+      <div><b>🥊 PRACTICE WITH COACH ABE</b><br><span class="muted">${save.tutorialDone ? 'Free sparring. You can\'t get hurt.' : 'Learn the basics in 1 minute.'}</span></div>
+      <button class="btn small" id="practiceBtn">${save.tutorialDone ? 'Spar' : 'Tutorial'}</button></div></div>`;
+  el.innerHTML = panelHeader('THE RING') + practiceCard + rivalCard + `<div class="card" style="padding:4px 6px"><h2 style="margin:4px 2px">FIGHT LADDER</h2>
     <div class="ladder">${OPPONENTS.map((o, i) => {
       const open = i <= save.beaten, done = i < save.beaten;
       return `<div class="opp" style="${open ? '' : 'opacity:.45'}"><canvas class="px" width="40" height="44" id="opp${i}" style="width:40px;height:44px"></canvas>
@@ -212,6 +225,7 @@ function renderRing() {
   OPPONENTS.forEach((o, i) => { const c = $('opp' + i).getContext('2d'); const d = mkDummy(oppData(o), 1, 18, 84); d.expr = 'focus'; c.save(); c.scale(0.5, 0.5); drawBoxer(c, d); c.restore(); });
   el.querySelectorAll('[data-fight]').forEach(b => b.onclick = () => startFight(+b.dataset.fight));
   if ($('rivalBtn')) $('rivalBtn').onclick = renderRivalIntro;
+  $('practiceBtn').onclick = startPractice;
   setScene('panel');
 }
 function renderRivalIntro() {
@@ -265,7 +279,7 @@ function renderShop(tab) {
   el.querySelectorAll('[data-buy]').forEach(b => b.onclick = () => {
     const it = SHOP_BY_ID[b.dataset.buy];
     confirmBox(`Buy <b>${it.name}</b> for ◉ ${it.price} coins?`, () => {
-      if (save.coins < it.price) return; save.coins -= it.price; save.owned.push(it.id); f.cos[tab] = it.id; shopTry.id = it.id; writeSave(); sfx('coin'); renderShop(tab);
+      if (save.coins < it.price) return; save.coins -= it.price; save.owned.push(it.id); f.cos[tab] = it.id; shopTry.id = it.id; writeSave(); sfx('coin'); unlockAch('shopper'); renderShop(tab);
     });
   });
   setScene('panel');
@@ -277,6 +291,8 @@ function showResult() {
   let xp = Math.round((50 + 25 * o.lvl) * (r.win ? 1 : 0.4)) + (r.win && r.method !== 'Decision' ? 25 : 0);
   if (o.lvl > f.level) xp = Math.round(xp * (1 + 0.1 * Math.min(5, o.lvl - f.level)));
   let coins = r.win ? 40 + 10 * o.lvl : 15; if (isRival && r.win) coins *= 2;
+  xp = Math.round(xp * D().reward); coins = Math.round(coins * D().reward);
+  if (r.win) { unlockAch('first_win'); if (r.method !== 'Decision') unlockAch('first_ko'); if (isRival) unlockAch('rival1'); if (o.champ) unlockAch('champ'); }
   let extra = '';
   if (r.win) { f.wins++; if (!isRival && G.oppIndex === save.beaten) save.beaten++; } else f.losses++;
   let line = '';
@@ -337,24 +353,32 @@ window.addEventListener('resize', resize);
 let last = performance.now();
 function loop(now) {
   const dt = Math.min(0.05, (now - last) / 1000); last = now;
-  if (scene === 'fight') { updateFight(dt); renderFight(); }
-  else if (scene === 'gym') { updateGym(dt); renderGym(); }
-  else if (scene === 'train') { updateTrain(dt); renderTrain(); }
   requestAnimationFrame(loop);
+  try {
+    if (scene === 'fight') { updateFight(dt); renderFight(); }
+    else if (scene === 'gym') { updateGym(dt); renderGym(); }
+    else if (scene === 'train') { updateTrain(dt); renderTrain(); }
+  } catch (e) { console.error(e); }
 }
 function setPaused(v) { if (!G) return; G.paused = v; $('pauseMenu').style.display = v ? 'flex' : 'none'; }
-window.onAppPause = () => { if (scene === 'fight' && G && G.phase !== 'end') setPaused(true); };
+window.onAppPause = () => { Music.stop(); if (scene === 'fight' && G && G.phase !== 'end') setPaused(true); };
+window.onAppResume = () => { Music.play(scene === 'fight' ? 'fight' : 'gym'); };
 window.onAndroidBack = () => {
   const m = document.querySelector('.modal'); if (m) { m.remove(); return true; }
   if (scene === 'fight') { if (G && G.phase !== 'end') setPaused(!G.paused); return true; }
   if (scene === 'train') { T = null; enterGym(); return true; }
+  if (scene === 'panel' && settingsBack) { $('setDone').click(); return true; }
   if (scene === 'panel' || (scene === 'create' && save)) { enterGym(); return true; }
   return false;
 };
 
 function init() {
-  loadSave();
+  loadSave(); applySettings();
   $('verTxt').textContent = 'v' + VERSION;
+  $('titleSettings').onclick = () => renderSettings(() => setScene('title'));
+  $('gearBtn').onclick = () => renderSettings(() => enterGym());
+  $('pauseSettings').onclick = () => renderSettings(() => { setScene('fight'); applySettings(); });
+  document.querySelectorAll('#gymNav [data-st]').forEach(b => b.addEventListener('click', () => { audio(); const st = STATIONS.find(s => s.id === b.dataset.st); if (GY) GY.me.x = st.x; openStation(st.id); }));
   drawTitle();
   $('startBtn').onclick = () => { audio(); if (save) enterGym(); else { editing = false; draft = newFighterDraft(); renderCreate(); setScene('create'); } };
   document.querySelectorAll('.tb[data-k]').forEach(b => {
@@ -367,15 +391,14 @@ function init() {
     e.preventDefault(); if (!G || !G.count || !G.count.who.isPlayer) return;
     G.count.taps++; buzz(10); if (G.count.taps >= G.count.need) standUp(G.p);
   });
-  $('enterBtn').addEventListener('pointerdown', e => { e.preventDefault(); if (GY && GY.near) openStation(GY.near.id); });
   cv.addEventListener('pointerdown', e => {
     if (scene !== 'gym') return; const r = cv.getBoundingClientRect(); gymTap((e.clientX - r.left) / r.width * W);
   });
   $('pauseBtn').onclick = () => setPaused(true);
   $('resumeBtn').onclick = () => setPaused(false);
-  $('quitBtn').onclick = () => { G = null; setPaused(false); enterGym(); };
+  $('quitBtn').onclick = () => { if (G && G.practice) return quitPractice(false); G = null; setPaused(false); enterGym(); };
   $('trainQuit').onclick = () => { T = null; enterGym(); };
-  const keys = { a: 'left', d: 'right', s: 'guard', w: 'weave', j: 'jab', k: 'straight', l: 'hook', i: 'upper', u: 'body', ' ': 'special', q: 'tech1', e: 'tech2' };
+  const keys = { a: 'left', d: 'right', s: 'guard', w: 'weave', j: 'jab', k: 'straight', l: 'hook', i: 'upper', u: 'body', ' ': 'special', q: 'tech1', e: 'tech2', p: 'punch', o: 'power' };
   window.addEventListener('keydown', e => {
     if (e.target.tagName === 'INPUT') return;
     if (scene === 'train' && !e.repeat) { const m = { ' ': T && T.type === 'rope' ? 'jump' : 'punch', j: 'L', k: 'R' }[e.key.toLowerCase()]; if (m) { trainPress(m); e.preventDefault(); } return; }

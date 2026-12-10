@@ -35,15 +35,23 @@ function makeFighter(data, isPlayer) {
     meter: 0, counterWin: 0, stunDur: 0, blockT: 0, kd: 0, kdRound: 0, score: 0, landed: 0, thrown: 0, flash: 0, anim: Math.random() * 6,
     cd: [0, 0], chain: [], lastEnd: -9, hits: 0, lastHit: -9, bestCombo: 0, combosLanded: 0 };
 }
-function startFight(i, isRival) {
+function startPractice() {
+  startFight(-1, false, true);
+}
+function startFight(i, isRival, practice) {
   audio();
   const f = save.fighter, pdata = Object.assign({}, f, { stats: fighterStats(f) });
-  const opp = isRival ? rivalOpp() : OPPONENTS[i];
+  const opp = practice ? Object.assign({}, COACH, { id: 'coach', name: COACH.name, lvl: 1, ai: { react: 0.1, aggr: 0.3, weave: 0 }, tag: '' }) : isRival ? rivalOpp() : OPPONENTS[i];
   const cos = resolveCos(f);
   G = { oppIndex: i, rival: !!isRival, opp, p: makeFighter(pdata, true), c: makeFighter(oppData(opp), false), round: 1, time: ROUND_TIME, clock: 0,
     phase: 'intro', phaseT: 0, introLen: cos.entrance === 'ent_none' ? 1.6 : 2.8, entrance: cos.entrance,
     popups: [], sparks: [], fx: [], shake: 0, count: null, banner: 'ROUND 1', paused: false,
-    ai: { timer: 0.8, move: 0, moveT: 0, reacted: false } };
+    ai: { timer: 0.8, move: 0, moveT: 0, reacted: false }, slow: 0, zoom: null, whiteT: 0 };
+  if (practice) {
+    G.practice = true; G.time = Infinity; G.c.maxHp = G.c.hp = 1e6; G.introLen = 1.2;
+    G.tut = save.tutorialDone ? null : { step: 0, power: 0, slips: 0, counters: 0, special: 0, t: 0 };
+    G.banner = G.tut ? 'TUTORIAL' : 'SPARRING';
+  }
   resetInput();
   $('pauseMenu').style.display = 'none'; $('getup').style.display = 'none';
   setupTechButtons();
@@ -51,8 +59,8 @@ function startFight(i, isRival) {
 }
 function setupTechButtons() {
   [0, 1].forEach(s => {
-    const b = $('t' + (s + 1)), id = techFor(G.p, s);
-    b.style.display = id ? 'flex' : 'none'; if (id) b.dataset.label = TECHS[id].short;
+    const id = techFor(G.p, s);
+    document.querySelectorAll('[data-k=tech' + (s + 1) + ']').forEach(b => { b.style.display = id ? 'flex' : 'none'; if (id) { b.dataset.label = TECHS[id].short; b.textContent = TECHS[id].short; } });
   });
 }
 const other = f => f === G.p ? G.c : G.p;
@@ -89,14 +97,32 @@ function startPunch(f, P) {
   f.punch = { def: P, s: P.start * sc, a: P.active, r: P.rec * sc, combo };
   f.state = 'punch'; f.t = 0; f.hitDone = false; f.sta = Math.max(0, f.sta - P.cost); f.thrown++;
 }
+const NEXT_IN_CHAIN = { jab: 'straight', straight: 'hook', hook: 'upper', upper: 'jab', body: 'hook' };
+function smartPunch(f) {
+  const d = dist(), last = f.chain[f.chain.length - 1], fresh = G.clock - f.lastEnd < 0.7 && last;
+  if (f.counterWin > 0) return d <= PUNCHES.hook.range + f.S.range + 10 ? 'hook' : 'straight';
+  let n = fresh ? (NEXT_IN_CHAIN[last] || 'jab') : 'jab';
+  if ((n === 'hook' || n === 'upper') && d > PUNCHES[n].range + f.S.range + 12) n = 'straight';
+  return n;
+}
+function smartPower(f) {
+  const d = dist(), o = other(f), r = f.S.range;
+  if (f.counterWin > 0) return d <= PUNCHES.upper.range + r + 10 ? 'upper' : 'straight';
+  if (o.state === 'block') return 'body';
+  if (d <= PUNCHES.upper.range + r + 4) return 'upper';
+  if (d <= PUNCHES.hook.range + r + 8) return Math.random() < 0.5 ? 'hook' : 'body';
+  return 'straight';
+}
 function doAction(f, a) {
+  if (a === 'punch') { a = smartPunch(f); }
+  else if (a === 'power') { a = smartPower(f); f.powerShot = true; }
   if (a === 'weave') { f.state = 'weave'; f.t = 0; f.sta -= 4; f.chain = []; return true; }
   if (a === 'special') { if (f.meter >= 100) { startSpecial(f); return true; } return false; }
   if (a === 'tech1' || a === 'tech2') return useTech(f, a === 'tech1' ? 0 : 1);
   if (a === 'jab2') { startPunch(f, JAB2); return true; }
   if (a === 'backstep') { moveFighter(f, -f.dir * 22); f.state = 'idle'; return true; }
   const P = PUNCHES[a]; if (!P) return false;
-  startPunch(f, P); return true;
+  startPunch(f, P); if (f.powerShot) { f.punch.power = true; f.powerShot = false; } return true;
 }
 function useTech(f, slot) {
   const id = techFor(f, slot); if (!id || f.cd[slot] > 0) return false;
@@ -136,7 +162,7 @@ function resolveHit(att, def, pd, combo) {
   const d = dist(), range = pd.range + att.S.range;
   if (d > range + 2) return;
   if (def.state === 'special' && def.special && def.special.type === 'cross' && pd.target === 'head') {
-    endSpecial(def); popup(def, 'CROSS COUNTER!', '#7dd3fc', true);
+    endSpecial(def); popup(def, 'CROSS COUNTER!', '#7dd3fc', true); if (def.isPlayer) { unlockAch('special'); if (G.tut) G.tut.special++; }
     if (att.state === 'special') att.special = null;
     applyDamage(def, att, 13 * def.dmgMul * def.S.counterMul * att.defMul, { heavy: true, stun: 520 });
     return;
@@ -146,7 +172,8 @@ function resolveHit(att, def, pd, combo) {
   const slipping = (def.state === 'weave' && def.t > 30 && def.t < def.S.weaveDur - 40) ||
     (def.state === 'special' && def.special && def.special.type === 'dempsey');
   if (slipping && pd.target === 'head') {
-    popup(def, 'SLIP!', '#a7f3d0'); if (def.state === 'weave') { def.counterWin = 0.7; def.meter = Math.min(100, def.meter + 6); }
+    popup(def, 'SLIP!', '#a7f3d0'); if (def.state === 'weave') { def.counterWin = 0.7 * (settings.difficulty === 'easy' ? 1.4 : 1); def.meter = Math.min(100, def.meter + 6); }
+    if (def.isPlayer && G.tut) G.tut.slips++;
     return;
   }
   let dmg = pd.dmg * att.dmgMul, guardBreak = pd.guardBreak;
@@ -158,18 +185,26 @@ function resolveHit(att, def, pd, combo) {
   if (def.state === 'block') {
     let b = pd.target === 'body' ? def.S.block * 0.4 : def.S.block; if (guardBreak) b *= 0.5;
     dmg *= (1 - b) * def.defMul; def.sta = Math.max(0, def.sta - (pd.cost || 6) * 0.5); def.meter = Math.min(100, def.meter + 3);
+    if (def.isPlayer) dmg *= G.practice ? 0 : D().taken;
     def.hp -= dmg; att.score += dmg; sfx('block'); sparks(def.x - def.dir * 2, GROUND - 60, 3, '#fff');
     if (def.isPlayer) popup(def, 'BLOCK', '#cbd5e1');
     if (combo) popup(att, combo.name + ' (blocked)', '#f2c94c');
     if (def.hp <= 0) knockdown(def, att);
     return;
   }
-  if (counter) { dmg *= att.S.counterMul; att.counterWin = 0; popup(att, 'COUNTER!', '#f2c94c', true); att.meter = Math.min(100, att.meter + 10); }
-  if (combo) { popup(att, combo.name + '!', '#fb923c', true); att.meter = Math.min(100, att.meter + 6); att.combosLanded++; }
+  if (counter) { dmg *= att.S.counterMul; att.counterWin = 0; popup(att, 'COUNTER!', '#f2c94c', true); att.meter = Math.min(100, att.meter + 10);
+    if (att.isPlayer) { att.counters = (att.counters || 0) + 1; if (G.tut) G.tut.counters++; if (att.counters >= 5 && !G.practice) unlockAch('counter5'); } }
+  if (combo) { popup(att, combo.name + '!', '#fb923c', true); att.meter = Math.min(100, att.meter + 6); att.combosLanded++;
+    if (att.isPlayer) { unlockAch('combo'); if (combo.name === 'FULL HOUSE') unlockAch('fullhouse'); } }
+  if (att.isPlayer) {
+    if (att.punch && att.punch.power && G.tut) G.tut.power++;
+    if (['droll', 'flicker', 'gazelle'].includes(pd.id)) { unlockAch('special'); if (G.tut) G.tut.special++; }
+  }
   if (pd.staDrain) def.sta = Math.max(0, def.sta - pd.staDrain);
   applyDamage(att, def, dmg * def.defMul, { heavy: counter || !!combo || pd.dmg >= 11, body: pd.target === 'body', stun: counter ? 340 : 190 });
 }
 function applyDamage(att, def, dmg, o) {
+  if (def.isPlayer) dmg *= G.practice ? 0 : D().taken;
   def.hp -= dmg; att.score += dmg; att.landed++; att.meter = Math.min(100, att.meter + 7);
   att.hits = G.clock - att.lastHit < 1.1 ? att.hits + 1 : 1; att.lastHit = G.clock; att.bestCombo = Math.max(att.bestCombo, att.hits);
   if (o.body) def.sta = Math.max(0, def.sta - 12);
@@ -186,11 +221,11 @@ function applyDamage(att, def, dmg, o) {
 function knockdown(f, att) {
   f.hp = 0; f.state = 'down'; f.kd++; f.kdRound++; f.special = null; f.punch = null; f.queue = [];
   att.state = 'idle'; att.special = null; att.punch = null; att.queue = []; att.kdGiven = (att.kdGiven || 0) + 1;
-  G.phase = 'count'; G.phaseT = 0; G.shake = 0.3;
+  G.phase = 'count'; G.phaseT = 0; G.shake = 0.3; G.slow = 1.0; G.whiteT = 0.12; G.zoom = { x: (f.x + att.x) / 2, y: GROUND - 30 }; f.flash = 0;
   G.count = { who: f, n: 0, t: -0.6, taps: 0 };
   popup(f, 'DOWN!', '#ef4444', true); sfx('heavy'); if (f.isPlayer) buzz(150);
   if (f.kdRound >= 3) { G.count.tko = true; return; }
-  if (f.isPlayer) { G.count.need = Math.max(6, Math.round(10 + (f.kd - 1) * 7 - f.chin * 0.25)); $('getup').style.display = 'block'; }
+  if (f.isPlayer) { G.count.need = Math.max(4, Math.round((10 + (f.kd - 1) * 7 - f.chin * 0.25) * D().getup)); $('getup').style.display = 'block'; }
   else { const ch = clamp(0.9 + f.chin * 0.01 - (f.kd - 1) * 0.28, 0.05, 0.97); G.count.upAt = Math.random() < ch ? Math.floor(rand(3, 9)) : 99; }
 }
 function standUp(f) {
@@ -233,7 +268,9 @@ function endFight(win, method) {
 
 /* ---------- AI ---------- */
 function aiUpdate(dt) {
-  const c = G.c, p = G.p, A = G.ai, prof = G.opp.ai, d = dist();
+  const c = G.c, p = G.p, A = G.ai, d = dist(), base = G.opp.ai, dm = D();
+  const prof = G.practice ? base : { react: Math.min(0.85, base.react * dm.react), aggr: Math.min(0.9, base.aggr * dm.aggr), weave: base.weave };
+  if (G.tut) { tutAi(dt); return; }
   if (p.state === 'punch' && p.t < p.punch.s) {
     if (!A.reacted && d < p.punch.def.range + p.S.range + 12 && canAct(c)) {
       A.reacted = true;
@@ -271,15 +308,22 @@ function aiUpdate(dt) {
 
 /* ---------- Player ---------- */
 function playerUpdate(dt) {
-  const p = G.p, h = input.held;
+  const p = G.p, h = input.held, c = G.c;
+  p.autoBlockT = Math.max(0, (p.autoBlockT || 0) - dt);
+  if (settings.autoGuard && canAct(p) && !h.guard && !input.buffer) {
+    const threat = (c.state === 'punch' && c.t < c.punch.s) || (c.state === 'special' && c.special && c.special.stage === 0);
+    if (threat && !G.agDecided) { G.agDecided = true; if (Math.random() < D().autoBlock) p.autoBlockT = 0.45; }
+    if (!threat) G.agDecided = false;
+  }
   if (!canAct(p)) return;
-  p.state = h.guard ? 'block' : 'idle';
+  p.state = (h.guard || p.autoBlockT > 0) ? 'block' : 'idle';
   if (input.buffer && performance.now() - input.buffer.t < 260) {
     const k = input.buffer.k; input.buffer = null;
     if (doAction(p, k)) return;
   } else input.buffer = null;
   const mv = (h.right ? 1 : 0) - (h.left ? 1 : 0);
   if (mv) moveFighter(p, mv * p.moveSpd * (p.state === 'block' ? 0.5 : 1) * dt);
+  else if (settings.controls === 'simple' && dist() > p.S.pref + 18 && p.state === 'idle') moveFighter(p, p.moveSpd * 0.6 * dt);
 }
 function updateFighter(f, dt) {
   const ms = dt * 1000; f.anim += dt; f.flash -= dt; f.counterWin = Math.max(0, f.counterWin - dt);
@@ -302,6 +346,8 @@ function updateFighter(f, dt) {
 }
 function updateFight(dt) {
   if (!G || G.paused) return;
+  G.whiteT = Math.max(0, G.whiteT - dt);
+  if (G.slow > 0) { G.slow -= dt; dt *= 0.3; }
   G.phaseT += dt; G.shake = Math.max(0, G.shake - dt);
   for (const pp of G.popups) pp.t += dt; G.popups = G.popups.filter(pp => pp.t < 1);
   for (const s of G.sparks) { s.t += dt; s.x += s.vx * dt; s.y += s.vy * dt; s.vy += 220 * dt; } G.sparks = G.sparks.filter(s => s.t < 0.45);
@@ -314,6 +360,7 @@ function updateFight(dt) {
       break;
     case 'fight':
       G.time -= dt; G.clock += dt;
+      if (G.tut) { tutUpdate(dt); if (!G) return; }
       playerUpdate(dt); aiUpdate(dt);
       updateFighter(G.p, dt); if (G.phase === 'fight') updateFighter(G.c, dt);
       if (G.phase === 'fight' && G.time <= 0) { G.time = 0; endRound(); }
@@ -359,6 +406,7 @@ function text(t, x, y, size, col, align) { ctx.font = `bold ${size}px "Courier N
 function renderFight() {
   if (!G) return;
   ctx.setTransform(3, 0, 0, 3, 0, 0); ctx.imageSmoothingEnabled = false;
+  if (G.slow > 0 && G.zoom) { const z = 1 + 0.22 * Math.min(1, G.slow * 2); ctx.setTransform(3 * z, 0, 0, 3 * z, 3 * G.zoom.x * (1 - z), 3 * G.zoom.y * (1 - z)); }
   if (G.shake > 0) ctx.translate(Math.round(rand(-2, 2)), Math.round(rand(-2, 2)));
   if (!ringBg) makeRingBg(); ctx.drawImage(ringBg, 0, 0);
   const intro = G.phase === 'intro' && G.round === 1;
@@ -372,6 +420,8 @@ function renderFight() {
   for (const s of G.sparks) { ctx.fillStyle = s.col; ctx.fillRect(Math.round(s.x), Math.round(s.y), 2, 2); }
   ctx.fillStyle = 'rgba(214,40,40,.85)'; ctx.fillRect(0, 170, W, 2);
   ctx.setTransform(3, 0, 0, 3, 0, 0);
+  if (G.whiteT > 0) { ctx.fillStyle = 'rgba(255,255,255,.7)'; ctx.fillRect(0, 0, W, H); }
+  if (G.slow > 0) { ctx.fillStyle = 'rgba(0,0,0,.25)'; ctx.fillRect(0, 0, W, 8); ctx.fillRect(0, H - 8, W, 8); }
   const p = G.p, c = G.c;
   text(p.data.name, 6, 9, 7, '#fff'); text((G.rival ? '⚡ ' : '') + c.data.name, 314, 9, 7, G.rival ? '#c4b5fd' : '#fff', 'right');
   bar(6, 12, 120, 6, p.hp / p.maxHp, p.hp / p.maxHp > 0.3 ? '#4ade80' : '#ef4444');
@@ -383,13 +433,69 @@ function renderFight() {
   for (let i = 0; i < p.kdRound; i++) { ctx.fillStyle = '#ef4444'; ctx.fillRect(100 + i * 6, 20, 4, 4); }
   if (p.hits >= 3 && G.clock - p.lastHit < 1.1) text(p.hits + ' HITS!', 6, 42, 8, '#fb923c');
   const tm = Math.ceil(Math.max(0, G.time));
-  text('R' + G.round, 160, 9, 7, '#f2c94c', 'center'); text(tm + '', 160, 20, 10, tm <= 10 ? '#ef4444' : '#fff', 'center');
+  text(G.practice ? 'PRACTICE' : 'R' + G.round, 160, 9, 7, '#f2c94c', 'center'); text(G.practice ? '∞' : tm + '', 160, 20, 10, tm <= 10 ? '#ef4444' : '#fff', 'center');
+  if (G.phase === 'fight') {
+    const bl = Math.floor(performance.now() / 220) % 2, simple = settings.controls === 'simple';
+    if (p.counterWin > 0) text('COUNTER NOW! → ' + (simple ? 'PUNCH' : 'PUNCH'), p.x, GROUND - 96, 8, bl ? '#f2c94c' : '#fff', 'center');
+    else if (p.meter >= 100 && !G.tut) text('SPECIAL READY!', 160, 40, 8, bl ? '#38bdf8' : '#fff', 'center');
+    else if (p.sta < 20) text('TIRED — step back to rest', 160, 40, 6, '#fbbf24', 'center');
+  }
+  if (G.tut) renderTut();
   for (const pp of G.popups) { ctx.globalAlpha = clamp((1 - pp.t) * 1.5, 0, 1); text(pp.text, pp.x, pp.y - pp.t * 18, pp.big ? 9 : 7, pp.color, 'center'); ctx.globalAlpha = 1; }
   if (G.count && G.count.n > 0 && !G.count.tko) text(String(G.count.n), 160, 74, 30, '#fff', 'center');
   if (G.count && G.count.who.isPlayer && !G.count.tko) bar(110, 86, 100, 6, G.count.taps / G.count.need, '#4ade80');
   if (G.banner) text(G.banner, 160, 66, G.banner.length > 12 ? 13 : 22, '#f2c94c', 'center');
   if (G.phase === 'intro' && G.phaseT > G.introLen - 0.7) text('FIGHT!', 160, 90, 18, '#fff', 'center');
-  $('spBtn').classList.toggle('ready', p.meter >= 100);
-  [0, 1].forEach(s => { const b = $('t' + (s + 1)); if (b.style.display === 'none') return; const cd = p.cd[s];
-    b.classList.toggle('cool', cd > 0); b.textContent = cd > 0 ? Math.ceil(cd) + 's' : b.dataset.label; });
+  document.querySelectorAll('.tb.sp').forEach(b => b.classList.toggle('ready', p.meter >= 100));
+  [0, 1].forEach(s => document.querySelectorAll('[data-k=tech' + (s + 1) + ']').forEach(b => { if (b.style.display === 'none') return; const cd = p.cd[s];
+    b.classList.toggle('cool', cd > 0); const t = cd > 0 ? Math.ceil(cd) + 's' : b.dataset.label; if (b.textContent !== t) b.textContent = t; }));
+}
+
+/* ---------- Tutorial with Coach Abe ---------- */
+function tutSteps() {
+  const s = settings.controls === 'simple';
+  return [
+    { msg: s ? 'Tap PUNCH a few times — it chains combos for you!' : 'Tap JAB, then STRAIGHT, then HOOK for a combo!', done: t => G.p.combosLanded >= 1 || G.p.landed >= 4 },
+    { msg: s ? 'Nice! Now tap POWER for a heavy shot.' : 'Nice! Try an UPPER or a BODY shot.', done: t => t.power >= 1 || (!s && G.p.landed >= 6) },
+    { msg: 'Coach will swing at you. Tap DODGE right before it lands!', done: t => t.slips >= 1 },
+    { msg: 'After a dodge, PUNCH right away for a COUNTER!', done: t => t.counters >= 1 },
+    { msg: 'Your SPECIAL meter is full. Tap SPECIAL!', enter: () => { G.p.meter = 100; }, done: t => t.special >= 1 || (G.p.state === 'special') },
+    { msg: 'That\'s the basics! You\'re ready to fight.', done: t => t.t > 2.5 },
+  ];
+}
+function tutUpdate(dt) {
+  const t = G.tut, steps = tutSteps(), st = steps[t.step]; t.t += dt;
+  G.c.hp = G.c.maxHp; G.p.hp = G.p.maxHp;
+  if (st.done(t)) {
+    t.step++; t.t = 0; sfx('coin');
+    if (t.step >= steps.length) { G.tut = null; save.tutorialDone = true; writeSave(); unlockAch('tutorial'); G.result = null; quitPractice(true); return; }
+    if (steps[t.step].enter) steps[t.step].enter();
+    if (t.step === 3) { t.counters = 0; }
+  }
+}
+function tutAi(dt) {
+  const c = G.c, d = dist(), step = G.tut.step;
+  if (c.state === 'block') { c.blockT -= dt; if (c.blockT <= 0) c.state = 'idle'; }
+  if (d > 48 && c.state === 'idle') moveFighter(c, -c.moveSpd * 0.6 * dt);
+  G.ai.timer -= dt;
+  if ((step === 2 || step === 3) && G.ai.timer <= 0 && canAct(c) && G.p.counterWin <= 0) {
+    G.ai.timer = 2.2; c.state = 'idle';
+    const P = Object.assign({}, PUNCHES.jab, { start: 520, dmg: 0 }); startPunch(c, P); popup(c, 'HERE IT COMES!', '#fbbf24');
+  }
+}
+function renderTut() {
+  const steps = tutSteps(), st = steps[G.tut.step]; if (!st) return;
+  ctx.fillStyle = 'rgba(10,8,20,.8)'; ctx.fillRect(40, 34, 240, 18);
+  ctx.fillStyle = '#f2c94c'; ctx.fillRect(40, 34, 240 * (G.tut.step / steps.length), 2);
+  text('COACH: ' + st.msg, 160, 46, 6, '#fff', 'center');
+}
+function quitPractice(finished) {
+  G = null; setPaused(false);
+  if (finished) {
+    $('panel').innerHTML = `<div style="text-align:center;padding-top:8vh"><h1 style="color:#f2c94c">TUTORIAL COMPLETE!</h1>
+      <p>Coach Abe: "Not bad, kid. Now go win some real fights."</p>
+      <p class="muted">Practice with Coach anytime from the Ring — you can't get hurt there.</p>
+      <button class="btn gold" id="tutDone">Back to gym ▶</button></div>`;
+    $('tutDone').onclick = () => enterGym(); setScene('panel');
+  } else enterGym();
 }

@@ -3,7 +3,7 @@
    Every fighter here is an original character. Technique names are
    real-world boxing terms. */
 
-const VERSION = '0.2.0';
+const VERSION = '0.3.0';
 const SAVE_KEY = 'pixelboxing_save_v1';
 const W = 320, H = 180, GROUND = 158, ROUND_TIME = 60, ROUNDS = 3, GAP = 34;
 const $ = id => document.getElementById(id);

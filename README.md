@@ -5,6 +5,16 @@ A pixel-art boxing game for Android. Build your own fighter, pick a stance and p
 ## Download
 Open the **Releases** page and download the newest `PixelBoxing-vX.apk`. Every push to `main` builds a new one automatically.
 
+## New in v0.3
+- Simple controls: big PUNCH and POWER buttons that pick the right punch and chain combos for you
+- Auto-guard, auto step-in, button size options (Normal / Large / Huge)
+- Easy / Normal / Hard difficulty
+- Settings menu (title screen, gym, pause)
+- One-tap gym navigation bar
+- Tutorial and free sparring with Coach Abe
+- On-screen hints (COUNTER NOW!, SPECIAL READY!)
+- Slow-motion knockdowns, chiptune music, daily coin bonus, 14 trophies
+
 ## What's in v0.2
 - Blocky pixel fighters with faces that react (angry, hurt, dazed, happy)
 - Walk-around gym: Locker, Coach, Speed Bag, Heavy Bag, Jump Rope, Shop, Ring

@@ -1,6 +1,6 @@
 'use strict';
 /* ================= Gym hub ================= */
-const GYM_FLOOR = 170;
+const GYM_FLOOR = 146;
 const STATIONS = [
   { id: 'locker', x: 24, label: 'LOCKER', sub: 'Stats & look' },
   { id: 'coach', x: 70, label: 'COACH', sub: 'Moves & combos' },
@@ -64,6 +64,7 @@ function enterGym() {
   GY.coach.expr = 'happy'; GY.coach.state = 'block';
   resetInput();
   setScene('gym');
+  checkDaily();
 }
 function rivalReady() { return save.rival.stage < 3 && save.beaten >= RIVAL.unlockAt[save.rival.stage]; }
 
@@ -77,9 +78,8 @@ function updateGym(dt) {
   me.yoff = mv ? Math.abs(Math.sin(me.anim * 6)) * 2 : 0;
   let near = null; for (const s of STATIONS) if (Math.abs(s.x - me.x) < 16) near = s;
   GY.near = near;
-  const eb = $('enterBtn');
-  if (near) { eb.style.display = 'flex'; eb.innerHTML = `<b>${near.label}</b><small>${near.id === 'ring' && rivalReady() ? 'RIVAL WAITING!' : near.sub}</small>`; }
-  else eb.style.display = 'none';
+  $('bLocker').style.display = save.fighter.points ? 'flex' : 'none';
+  $('bRing').style.display = rivalReady() ? 'flex' : 'none';
   GY.tipT += dt; if (GY.tipT > 7) { GY.tipT = 0; GY.tip = pick(COACH_TIPS); }
 }
 function renderGym() {
@@ -90,20 +90,20 @@ function renderGym() {
   for (const s of STATIONS) {
     const on = GY.near === s;
     ctx.fillStyle = on ? 'rgba(242,201,76,.9)' : 'rgba(0,0,0,.45)'; const w = s.label.length * 4 + 6;
-    ctx.fillRect(Math.round(s.x - w / 2), 118, w, 9);
-    text(s.label, s.x, 125, 5, on ? '#1a1328' : '#fff', 'center');
+    ctx.fillRect(Math.round(s.x - w / 2), 40, w, 9);
+    text(s.label, s.x, 47, 5, on ? '#1a1328' : '#fff', 'center');
   }
   if (f.points && blink) bubble(24, 64, '!', '#ef4444');
   if (rivalReady() && blink) bubble(296, 64, '!', '#9333ea');
   drawBoxer(ctx, GY.coach);
-  if (Math.abs(GY.me.x - GY.coach.x) < 60) speech(GY.coach.x, 84, GY.tip);
+  if (Math.abs(GY.me.x - GY.coach.x) < 60) speech(GY.coach.x, 62, GY.tip);
   drawBoxer(ctx, GY.me);
   // HUD
   ctx.fillStyle = 'rgba(0,0,0,.6)'; ctx.fillRect(0, 0, W, 22);
   text(f.name, 5, 9, 7, '#fff'); text('LV ' + f.level, 5, 18, 7, '#f2c94c');
   bar(34, 14, 80, 4, f.xp / xpNeeded(f.level), '#7dd3fc'); text(f.xp + '/' + xpNeeded(f.level) + ' XP', 118, 18, 5, '#9a93b5');
-  text('◉ ' + save.coins, 314, 10, 8, '#f2c94c', 'right');
-  text(save.fighter.wins + 'W-' + save.fighter.losses + 'L', 314, 19, 5, '#cbd5e1', 'right');
+  text('◉ ' + save.coins, 296, 10, 8, '#f2c94c', 'right');
+  text(save.fighter.wins + 'W-' + save.fighter.losses + 'L', 296, 19, 5, '#cbd5e1', 'right');
   if (f.points) text(f.points + ' stat pts!', 200, 10, 6, '#ef4444', 'center');
 }
 function bubble(x, y, t, col) { ctx.fillStyle = '#140f1f'; ctx.fillRect(x - 5, y - 9, 11, 11); ctx.fillStyle = col; ctx.fillRect(x - 4, y - 8, 9, 9); text(t, x + 0.5, y - 1, 8, '#fff', 'center'); }

@@ -58,6 +58,8 @@ function finishTraining() {
   xp = Math.round(xp); coins = Math.round(coins);
   const best = save.best[T.type] || 0, val = T.type === 'rope' ? T.jumps : T.score, isBest = val > best;
   if (isBest) save.best[T.type] = val;
+  if (T.type === 'rope' && T.jumps >= 20) unlockAch('rope20');
+  if (T.type === 'heavy' && T.score >= 30) unlockAch('heavy30');
   const lv = grantRewards(xp, coins);
   T.result = { xp, coins, label, isBest, lv };
   setTimeout(showTrainResult, 900);

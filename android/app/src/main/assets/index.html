@@ -74,6 +74,31 @@
   #enterBtn small{font-size:11px}
   #ctlTrain{position:absolute;bottom:14px;left:0;right:0;display:flex;justify-content:space-between;padding:0 18px;pointer-events:none}
   #trainQuit{position:absolute;top:8px;right:8px;width:40px;height:32px;background:rgba(0,0,0,.5);color:#fff;border:2px solid rgba(255,255,255,.5);font-size:14px}
+  /* v0.3: bigger, easier controls */
+  :root{--s:68px;--S:96px}
+  .btn{min-height:42px}
+  .btn.small{min-height:36px;font-size:13px;padding:6px 10px}
+  .opt{padding:8px 10px;font-size:13px}
+  .opt.seg{flex:1;min-width:90px}
+  .tb{width:min(var(--s),19vh);height:min(var(--s),19vh);font-size:12px}
+  .tb.huge{width:min(var(--S),27vh);height:min(var(--S),27vh);font-size:16px;border-width:3px}
+  .tb.punch{background:rgba(214,40,40,.6)}
+  .tb.power{background:rgba(249,115,22,.55)}
+  .tb.tech{width:calc(min(var(--s),19vh)*1.25);height:calc(min(var(--s),19vh)*.65)}
+  .grid{grid-template-columns:repeat(3,min(var(--s),19vh))}
+  .ctl{padding:12px}
+  #simpleCtl .ctl.right .pad:first-child{align-items:flex-end}
+  #gymNav{position:absolute;left:0;right:0;bottom:6px;display:flex;justify-content:center;gap:6px;padding:0 6px}
+  #gymNav button{position:relative;flex:1;max-width:110px;height:min(64px,16vh);background:rgba(20,15,31,.82);color:#fff;border:2px solid #f2c94c;border-radius:12px;font-size:12px;font-weight:bold;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;box-shadow:2px 2px 0 #000;touch-action:none}
+  #gymNav button span{font-size:20px;line-height:1}
+  #gymNav button:active{background:#f2c94c;color:#1a1328}
+  #gymNav .ringBtn{border-color:#ef4444}
+  .badge{position:absolute;top:-6px;right:-6px;background:#ef4444;color:#fff;font-style:normal;border-radius:50%;width:20px;height:20px;font-size:13px;display:none;align-items:center;justify-content:center;border:2px solid #fff}
+  #gearBtn{position:absolute;top:6px;right:6px;width:44px;height:38px;font-size:20px;background:rgba(0,0,0,.55);color:#fff;border:2px solid rgba(255,255,255,.6);border-radius:8px}
+  #toast{position:fixed;top:-120px;left:50%;transform:translateX(-50%);z-index:20;background:#1d1830;border:3px solid #f2c94c;padding:8px 16px;font-size:14px;text-align:center;transition:top .3s;box-shadow:3px 3px 0 #000;min-width:240px}
+  #toast.on{top:10px}
+  #pauseMenu .btn{min-width:200px}
+  .tb.big{width:min(170px,40vw);height:min(100px,28vh);font-size:22px}
   #title{text-align:center;padding-top:5vh}
   #title canvas{margin:6px auto;display:block}
 </style>
@@ -85,7 +110,8 @@
   <div class="muted" style="margin-top:4px">Build your fighter. Train hard. Become champion.</div>
   <canvas id="titleCv" class="px" width="240" height="100" style="width:360px;height:150px"></canvas>
   <button class="btn gold" id="startBtn" style="font-size:18px;padding:10px 28px">TAP TO START</button>
-  <div class="muted" style="margin-top:10px" id="verTxt"></div>
+  <div style="margin-top:10px"><button class="btn small" id="titleSettings">⚙ Settings</button></div>
+  <div class="muted" style="margin-top:8px" id="verTxt"></div>
 </div>
 
 <div id="create" class="screen"></div>
@@ -96,44 +122,75 @@
 
   <div id="ctlFight">
     <button id="pauseBtn">II</button>
-    <div class="ctl left">
-      <div class="pad">
-        <button class="tb sq" data-k="weave">WEAVE</button>
-        <button class="tb sq" data-k="guard">GUARD</button>
+    <div id="simpleCtl">
+      <div class="ctl left">
+        <div class="pad">
+          <button class="tb sq" data-k="weave">DODGE</button>
+          <button class="tb sq guardSimple" data-k="guard">GUARD</button>
+        </div>
+        <div class="pad">
+          <button class="tb sq" data-k="left">◀</button>
+          <button class="tb sq" data-k="right">▶</button>
+        </div>
       </div>
-      <div class="pad">
-        <button class="tb sq" data-k="left">◀</button>
-        <button class="tb sq" data-k="right">▶</button>
+      <div class="ctl right">
+        <div class="pad">
+          <button class="tb tech" data-k="tech1"></button>
+          <button class="tb tech" data-k="tech2"></button>
+          <button class="tb sp" data-k="special">SPECIAL</button>
+        </div>
+        <div class="pad">
+          <button class="tb huge power" data-k="power">POWER</button>
+          <button class="tb huge punch" data-k="punch">PUNCH</button>
+        </div>
       </div>
     </div>
-    <div class="ctl right">
-      <div class="pad">
-        <button class="tb tech" data-k="tech1" id="t1"></button>
-        <button class="tb tech" data-k="tech2" id="t2"></button>
+    <div id="classicCtl">
+      <div class="ctl left">
+        <div class="pad">
+          <button class="tb sq" data-k="weave">WEAVE</button>
+          <button class="tb sq" data-k="guard">GUARD</button>
+        </div>
+        <div class="pad">
+          <button class="tb sq" data-k="left">◀</button>
+          <button class="tb sq" data-k="right">▶</button>
+        </div>
       </div>
-      <div class="grid">
-        <button class="tb" data-k="hook">HOOK</button>
-        <button class="tb" data-k="upper">UPPER</button>
-        <button class="tb sp" data-k="special" id="spBtn">SPECIAL</button>
-        <button class="tb" data-k="jab">JAB</button>
-        <button class="tb" data-k="straight">STRAIGHT</button>
-        <button class="tb" data-k="body">BODY</button>
+      <div class="ctl right">
+        <div class="pad">
+          <button class="tb tech" data-k="tech1"></button>
+          <button class="tb tech" data-k="tech2"></button>
+        </div>
+        <div class="grid">
+          <button class="tb" data-k="hook">HOOK</button>
+          <button class="tb" data-k="upper">UPPER</button>
+          <button class="tb sp" data-k="special">SPECIAL</button>
+          <button class="tb" data-k="jab">JAB</button>
+          <button class="tb" data-k="straight">STRAIGHT</button>
+          <button class="tb" data-k="body">BODY</button>
+        </div>
       </div>
     </div>
     <button id="getup">GET UP!<br><small>tap fast</small></button>
     <div id="pauseMenu">
       <h2 style="font-size:22px">PAUSED</h2>
       <button class="btn gold" id="resumeBtn">RESUME</button>
+      <button class="btn" id="pauseSettings">⚙ SETTINGS</button>
       <button class="btn red" id="quitBtn">QUIT FIGHT</button>
     </div>
   </div>
 
   <div id="ctlGym">
-    <div class="ctl left"><div class="pad">
-      <button class="tb sq" data-k="left">◀</button>
-      <button class="tb sq" data-k="right">▶</button>
-    </div></div>
-    <button id="enterBtn"></button>
+    <button id="gearBtn">⚙</button>
+    <div id="gymNav">
+      <button data-st="locker"><span>🧰</span>Locker<i class="badge" id="bLocker">!</i></button>
+      <button data-st="coach"><span>📋</span>Coach</button>
+      <button data-st="speed"><span>⚡</span>Speed Bag</button>
+      <button data-st="heavy"><span>🥊</span>Heavy Bag</button>
+      <button data-st="rope"><span>➰</span>Jump Rope</button>
+      <button data-st="shop"><span>🛒</span>Shop</button>
+      <button data-st="ring" class="ringBtn"><span>🔔</span>Ring<i class="badge" id="bRing">!</i></button>
+    </div>
   </div>
 
   <div id="ctlTrainWrap">
@@ -142,7 +199,9 @@
   </div>
 </div>
 
+<div id="toast"></div>
 <script src="data.js"></script>
+<script src="settings.js"></script>
 <script src="draw.js"></script>
 <script src="fight.js"></script>
 <script src="training.js"></script>
