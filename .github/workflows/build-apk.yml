@@ -1,0 +1,54 @@
+name: Build Android APK
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: apk-build
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.7'
+
+      - name: Build release APK
+        working-directory: android
+        run: |
+          V=$(cat ../VERSION)
+          echo "V=$V" >> $GITHUB_ENV
+          gradle assembleRelease --no-daemon -PversionCode=${{ github.run_number }} -PversionName=$V
+
+      - name: Rename APK
+        run: cp android/app/build/outputs/apk/release/app-release.apk PixelBoxing-v$V.apk
+
+      - name: Publish release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v${{ env.V }}-build${{ github.run_number }}
+          name: Pixel Boxing v${{ env.V }} (build ${{ github.run_number }})
+          files: PixelBoxing-v${{ env.V }}.apk
+          make_latest: true
+          body: |
+            ## Install on your Android phone
+            1. Tap **PixelBoxing-v${{ env.V }}.apk** below to download it.
+            2. Open the file. If Android asks, allow installs from your browser ("Install unknown apps").
+            3. Tap **Install** (or **Update** if you already have it).
+
+            Your fighter and progress are kept when you update.

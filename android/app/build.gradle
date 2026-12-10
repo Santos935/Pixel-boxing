@@ -1,0 +1,46 @@
+plugins {
+    id 'com.android.application'
+}
+
+def vCode = project.hasProperty('versionCode') ? project.property('versionCode').toInteger() : 1
+def vName = project.hasProperty('versionName') ? project.property('versionName') : '0.1.0'
+
+android {
+    namespace 'com.santos935.pixelboxing'
+    compileSdk 34
+
+    defaultConfig {
+        applicationId 'com.santos935.pixelboxing'
+        minSdk 24
+        targetSdk 34
+        versionCode vCode
+        versionName vName
+    }
+
+    signingConfigs {
+        // Test key for installing builds on your own phone.
+        // Before the Play Store, switch to a private upload key kept in GitHub Secrets.
+        dev {
+            storeFile file('pixelboxing-dev.keystore')
+            storePassword 'pixelboxing'
+            keyAlias 'pixelboxing'
+            keyPassword 'pixelboxing'
+        }
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled false
+            signingConfig signingConfigs.dev
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+}
+
+dependencies {
+    implementation 'androidx.webkit:webkit:1.11.0'
+}

@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>Pixel Boxing</title>
+<style>
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
+  html,body{margin:0;height:100%;background:#0b0912;color:#f4f1ea;font-family:"Courier New",monospace;overflow:hidden;touch-action:none}
+  button{font-family:inherit;cursor:pointer}
+  .screen{position:fixed;inset:0;display:none;overflow-y:auto;touch-action:pan-y;padding:10px 14px;background:#120f1d}
+  .screen.on{display:block}
+  h1{margin:0;font-size:22px;letter-spacing:2px}
+  h2{margin:0 0 6px;font-size:15px;color:#f2c94c;letter-spacing:1px}
+  .px{image-rendering:pixelated;image-rendering:crisp-edges}
+  .btn{background:#2d2547;color:#fff;border:2px solid #fff;padding:8px 14px;font-size:14px;font-weight:bold;box-shadow:3px 3px 0 #000}
+  .btn:active{transform:translate(2px,2px);box-shadow:1px 1px 0 #000}
+  .btn.gold{background:#f2c94c;color:#1a1328;border-color:#1a1328}
+  .btn.red{background:#d62828}
+  .btn.small{padding:4px 8px;font-size:12px}
+  .btn:disabled{opacity:.35}
+  .row{display:flex;gap:12px;align-items:flex-start}
+  .col{flex:1;min-width:0}
+  .card{background:#1d1830;border:2px solid #3b3260;padding:8px;margin-bottom:8px}
+  .swatches{display:flex;gap:5px;flex-wrap:wrap;margin:3px 0 6px}
+  .sw{width:24px;height:24px;border:2px solid #555;padding:0}
+  .sw.sel{border-color:#fff;outline:2px solid #f2c94c}
+  .opts{display:flex;gap:6px;flex-wrap:wrap;margin:3px 0 6px}
+  .opt{background:#2d2547;color:#ddd;border:2px solid #3b3260;padding:6px 8px;font-size:12px;text-align:left}
+  .opt.sel{border-color:#f2c94c;color:#fff;background:#3b2f63}
+  .opt b{display:block;font-size:13px;color:#fff}
+  label{font-size:12px;color:#aaa}
+  input[type=text]{background:#0b0912;color:#fff;border:2px solid #3b3260;font-family:inherit;font-size:15px;padding:6px;width:100%}
+  .bar{height:10px;background:#0b0912;border:2px solid #3b3260;margin:3px 0}
+  .bar i{display:block;height:100%;background:#4ade80}
+  .stat{display:flex;align-items:center;gap:6px;margin:4px 0;font-size:13px}
+  .stat span:first-child{width:70px}
+  .stat .bar{flex:1;margin:0}
+  .stat .bar i{background:#f2c94c}
+  .opp{display:flex;align-items:center;gap:8px;padding:6px;border-bottom:1px solid #3b3260;font-size:12px}
+  .opp .nm{flex:1}
+  .opp .nm b{font-size:13px;color:#fff}
+  .muted{color:#9a93b5;font-size:12px}
+  .pill{display:inline-block;background:#d62828;color:#fff;font-size:11px;padding:1px 5px;margin-left:4px}
+
+  #fight{position:fixed;inset:0;display:none;background:#000}
+  #fight.on{display:block}
+  #cv{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);image-rendering:pixelated}
+  .ctl{position:absolute;bottom:0;display:flex;gap:8px;padding:10px;pointer-events:none}
+  .ctl.left{left:0;flex-direction:column;align-items:flex-start}
+  .ctl.right{right:0}
+  .pad{display:flex;gap:8px;pointer-events:none}
+  .tb{pointer-events:auto;width:58px;height:58px;border-radius:50%;border:2px solid rgba(255,255,255,.75);background:rgba(30,25,50,.55);color:#fff;font-weight:bold;font-size:11px;display:flex;align-items:center;justify-content:center;text-align:center;line-height:1.05;touch-action:none}
+  .tb.down{background:rgba(242,201,76,.75);color:#111}
+  .tb.sq{border-radius:12px}
+  .tb.sp{width:64px;background:rgba(14,165,233,.35)}
+  .tb.sp.ready{background:rgba(14,165,233,.9);animation:pulse .5s infinite alternate}
+  @keyframes pulse{from{transform:scale(1)}to{transform:scale(1.08)}}
+  .grid{display:grid;grid-template-columns:repeat(3,58px);gap:8px;pointer-events:none}
+  #getup{position:absolute;left:50%;bottom:22%;transform:translateX(-50%);display:none;width:140px;height:70px;border-radius:14px;font-size:18px;background:#d62828;color:#fff;border:3px solid #fff;font-weight:bold;touch-action:none}
+  #pauseBtn{position:absolute;bottom:12px;left:50%;transform:translateX(-50%);width:48px;height:34px;font-size:14px;background:rgba(0,0,0,.4);color:#fff;border:2px solid rgba(255,255,255,.5)}
+  #pauseMenu{position:absolute;inset:0;background:rgba(0,0,0,.7);display:none;align-items:center;justify-content:center;flex-direction:column;gap:12px}
+  #title{text-align:center;padding-top:6vh}
+  #title canvas{margin:8px auto;display:block}
+</style>
+</head>
+<body>
+
+<div id="title" class="screen">
+  <h1 style="font-size:34px;color:#f2c94c;text-shadow:3px 3px 0 #d62828">PIXEL BOXING</h1>
+  <div class="muted" style="margin-top:4px">Build your fighter. Climb the ladder. Become champion.</div>
+  <canvas id="titleCv" class="px" width="240" height="96" style="width:360px;height:144px"></canvas>
+  <button class="btn gold" id="startBtn" style="font-size:18px;padding:10px 28px">TAP TO START</button>
+  <div class="muted" style="margin-top:10px" id="verTxt"></div>
+</div>
+
+<div id="create" class="screen"></div>
+<div id="hub" class="screen"></div>
+<div id="result" class="screen"></div>
+
+<div id="fight">
+  <canvas id="cv" width="960" height="540"></canvas>
+  <button id="pauseBtn">II</button>
+  <div class="ctl left">
+    <div class="pad">
+      <button class="tb sq" data-k="weave">WEAVE</button>
+      <button class="tb sq" data-k="guard" data-hold="1">GUARD</button>
+    </div>
+    <div class="pad">
+      <button class="tb sq" data-k="left" data-hold="1">◀</button>
+      <button class="tb sq" data-k="right" data-hold="1">▶</button>
+    </div>
+  </div>
+  <div class="ctl right">
+    <div class="grid">
+      <button class="tb" data-k="hook">HOOK</button>
+      <button class="tb" data-k="upper">UPPER</button>
+      <button class="tb sp" data-k="special" id="spBtn">SPECIAL</button>
+      <button class="tb" data-k="jab">JAB</button>
+      <button class="tb" data-k="straight">STRAIGHT</button>
+      <button class="tb" data-k="body">BODY</button>
+    </div>
+  </div>
+  <button id="getup">GET UP!<br><small>tap fast</small></button>
+  <div id="pauseMenu">
+    <h2 style="font-size:22px">PAUSED</h2>
+    <button class="btn gold" id="resumeBtn">RESUME</button>
+    <button class="btn red" id="quitBtn">QUIT FIGHT</button>
+  </div>
+</div>
+
+<script src="game.js"></script>
+</body>
+</html>
