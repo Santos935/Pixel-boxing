@@ -84,8 +84,8 @@ function updateGym(dt) {
 }
 function renderGym() {
   if (!GY) return;
-  ctx.setTransform(3, 0, 0, 3, 0, 0); ctx.imageSmoothingEnabled = false;
-  if (!gymBg) makeGymBg(); ctx.drawImage(gymBg, 0, 0);
+  ctx.setTransform(SC, 0, 0, SC, 0, 0); ctx.imageSmoothingEnabled = isHD();
+  if (isHD()) { ensureHD(); ctx.drawImage(gymHD, 0, 0, W, H); } else { if (!gymBg) makeGymBg(); ctx.drawImage(gymBg, 0, 0); }
   const f = save.fighter, blink = Math.floor(performance.now() / 300) % 2;
   for (const s of STATIONS) {
     const on = GY.near === s;
@@ -108,7 +108,7 @@ function renderGym() {
 }
 function bubble(x, y, t, col) { ctx.fillStyle = '#140f1f'; ctx.fillRect(x - 5, y - 9, 11, 11); ctx.fillStyle = col; ctx.fillRect(x - 4, y - 8, 9, 9); text(t, x + 0.5, y - 1, 8, '#fff', 'center'); }
 function speech(x, y, msg) {
-  ctx.font = 'bold 5px "Courier New",monospace';
+  ctx.font = isHD() ? `600 5px ${FONT_HD}` : 'bold 5px "Courier New",monospace';
   const words = msg.split(' '), lines = []; let ln = '';
   for (const w of words) { if ((ln + ' ' + w).trim().length > 26) { lines.push(ln.trim()); ln = w; } else ln += ' ' + w; } lines.push(ln.trim());
   const bw = 112, bh = lines.length * 7 + 5, bx = clamp(x - 20, 2, W - bw - 2), by = y - bh;

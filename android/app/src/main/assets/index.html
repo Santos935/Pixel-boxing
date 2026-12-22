@@ -100,6 +100,64 @@
   #pauseMenu .btn{min-width:200px}
   .tb.big{width:min(170px,40vw);height:min(100px,28vh);font-size:22px}
   #title{text-align:center;padding-top:5vh}
+  #joy{display:none}
+  /* ===== Cinematic theme ===== */
+  body.hd{font-family:"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;background:#05070f}
+  body.hd .screen{background:radial-gradient(ellipse at 50% 0%,#1a2347 0%,#0a0d1c 55%,#05070f 100%)}
+  body.hd h1{font-weight:300;letter-spacing:4px;text-transform:uppercase}
+  body.hd h2{font-size:12px;letter-spacing:3px;color:#fbbf24;font-weight:700}
+  body.hd .card{background:linear-gradient(180deg,rgba(30,41,59,.72),rgba(15,23,42,.78));border:1px solid rgba(148,163,184,.22);border-radius:10px;box-shadow:0 6px 18px rgba(0,0,0,.35)}
+  body.hd .btn{border-radius:8px;border:1px solid rgba(255,255,255,.3);background:linear-gradient(180deg,#334155,#1e293b);box-shadow:0 3px 8px rgba(0,0,0,.4);letter-spacing:1px;font-weight:600}
+  body.hd .btn:active{transform:translateY(1px);box-shadow:0 1px 4px rgba(0,0,0,.4)}
+  body.hd .btn.gold{background:linear-gradient(180deg,#fcd34d,#f59e0b);color:#1c1306;border-color:#fde68a}
+  body.hd .btn.red{background:linear-gradient(180deg,#ef4444,#991b1b)}
+  body.hd .opt{border-radius:8px;background:rgba(30,41,59,.7);border:1px solid rgba(148,163,184,.25)}
+  body.hd .opt.sel{border-color:#fbbf24;background:rgba(120,83,15,.35);box-shadow:0 0 0 1px #fbbf24 inset}
+  body.hd .bar{border:none;height:6px;border-radius:3px;background:rgba(0,0,0,.5)}
+  body.hd .bar i{border-radius:3px;background:linear-gradient(90deg,#f59e0b,#fde047)}
+  body.hd input[type=text]{border-radius:8px;border:1px solid rgba(148,163,184,.35);background:rgba(2,6,23,.7)}
+  body.hd .sw{border-radius:50%}
+  body.hd .px{image-rendering:auto}
+  body.hd #cv{image-rendering:auto}
+  body.hd #title h1{font-size:40px!important;color:#fff!important;text-shadow:0 0 18px rgba(96,165,250,.6),0 2px 0 #000!important;font-weight:200}
+  body.hd .padMove{display:none}
+  body.hd #joy{display:block;position:absolute;left:3vw;bottom:5vh;width:min(150px,40vh);height:min(150px,40vh);border-radius:50%;border:2px solid rgba(255,255,255,.6);background:radial-gradient(circle,rgba(255,255,255,.07),rgba(255,255,255,.02) 60%,rgba(0,0,0,.15));box-shadow:0 0 0 6px rgba(255,255,255,.05);touch-action:none;pointer-events:auto}
+  body.hd #joyKnob{position:absolute;left:50%;top:50%;width:42%;height:42%;border-radius:50%;transform:translate(-50%,-50%);background:radial-gradient(circle at 40% 35%,#fff,#cbd5e1 60%,#94a3b8);box-shadow:0 2px 10px rgba(0,0,0,.6);pointer-events:none}
+  body.hd #joy span{position:absolute;color:rgba(255,255,255,.75);font-size:9px;font-weight:700;letter-spacing:1px;pointer-events:none}
+  body.hd #joy .jl,body.hd #joy .jr{font-size:24px;top:50%;transform:translateY(-55%)}
+  body.hd #joy .jl{left:8%} body.hd #joy .jr{right:8%}
+  body.hd #joy .ju{top:7%;left:50%;transform:translateX(-50%)} body.hd #joy .jd{bottom:7%;left:50%;transform:translateX(-50%)}
+  body.hd #classicCtl .ctl.left{bottom:calc(min(150px,40vh) + 5vh + 6px)}
+  body.hd .tb{flex-direction:column;gap:1px;background:radial-gradient(circle at 50% 38%,rgba(255,255,255,.14),rgba(8,12,28,.45) 72%);border:2px solid rgba(255,255,255,.85);box-shadow:inset 0 0 0 3px rgba(255,255,255,.1),0 3px 10px rgba(0,0,0,.5);color:#fff;font-family:inherit;letter-spacing:1px;font-size:8px;border-radius:50%}
+  body.hd .tb svg{width:46%;height:46%}
+  body.hd .tb small{font-size:8px;font-weight:700;opacity:.9}
+  body.hd .tb.down{background:radial-gradient(circle,rgba(253,224,71,.65),rgba(245,158,11,.45));color:#111}
+  body.hd .tb.huge svg{width:50%;height:50%}
+  body.hd .tb.huge small{font-size:10px}
+  body.hd .tb.punch{border-color:#fecaca;box-shadow:inset 0 0 0 3px rgba(248,113,113,.25),0 3px 10px rgba(0,0,0,.5)}
+  body.hd .tb.power{border-color:#fed7aa;box-shadow:inset 0 0 0 3px rgba(251,146,60,.25),0 3px 10px rgba(0,0,0,.5)}
+  body.hd .tb.sp{border-color:#bae6fd}
+  body.hd .tb.sp.ready{background:radial-gradient(circle,rgba(56,189,248,.85),rgba(14,116,144,.6));box-shadow:0 0 18px rgba(56,189,248,.9)}
+  body.hd .tb.tech{border-radius:20px;background:rgba(88,28,135,.5);border-color:#ddd6fe;font-size:10px}
+  body.hd #simpleCtl .ctl.right .pad{display:contents}
+  body.hd #simpleCtl .ctl.right{width:calc(min(var(--S),27vh)*3);height:calc(min(var(--S),27vh)*2.6);padding:0;right:2vw;bottom:3vh}
+  body.hd #simpleCtl .ctl.right .tb{position:absolute}
+  body.hd #simpleCtl [data-k=punch]{right:0;bottom:0}
+  body.hd #simpleCtl [data-k=power]{right:calc(min(var(--S),27vh)*1.08);bottom:calc(min(var(--S),27vh)*-0.02);width:calc(min(var(--S),27vh)*.84);height:calc(min(var(--S),27vh)*.84)}
+  body.hd #simpleCtl [data-k=special]{right:calc(min(var(--S),27vh)*.12);bottom:calc(min(var(--S),27vh)*1.1);width:calc(min(var(--S),27vh)*.72);height:calc(min(var(--S),27vh)*.72)}
+  body.hd #simpleCtl [data-k=tech1]{right:calc(min(var(--S),27vh)*1.95);bottom:calc(min(var(--S),27vh)*.95)}
+  body.hd #simpleCtl [data-k=tech2]{right:calc(min(var(--S),27vh)*1.95);bottom:calc(min(var(--S),27vh)*1.45)}
+  body.hd #simpleCtl .ctl.left{left:auto;right:calc(min(var(--S),27vh)*1.05 + 2vw);bottom:calc(min(var(--S),27vh)*1.0 + 3vh);padding:0}
+  body.hd #simpleCtl .ctl.left .pad{display:contents}
+  body.hd #simpleCtl [data-k=weave]{width:calc(min(var(--S),27vh)*.76);height:calc(min(var(--S),27vh)*.76)}
+  body.hd #simpleCtl .guardSimple{display:none!important}
+  body.hd #simpleCtl .padMove,body.hd #classicCtl .padMove{display:none!important}
+  body.hd .tb.big{border-radius:18px;font-size:16px;letter-spacing:2px}
+  body.hd #pauseBtn{border-radius:50%;width:38px;height:38px;bottom:auto;top:8px;left:8px;transform:none;background:rgba(0,0,0,.45);font-size:12px}
+  body.hd #gymNav button{background:linear-gradient(180deg,rgba(30,41,59,.88),rgba(15,23,42,.92));border:1px solid rgba(251,191,36,.55);border-radius:10px;font-family:inherit;letter-spacing:1px;font-weight:600}
+  body.hd #gearBtn{border-radius:50%;width:40px;height:40px}
+  body.hd #toast{border-radius:10px;border:1px solid #fbbf24;background:linear-gradient(180deg,#1e293b,#0f172a)}
+  body.hd .combo i{border-radius:4px}
   #title canvas{margin:6px auto;display:block}
 </style>
 </head>
@@ -122,13 +180,14 @@
 
   <div id="ctlFight">
     <button id="pauseBtn">II</button>
+    <div id="joy"><div id="joyKnob"></div><span class="jl">‹</span><span class="jr">›</span><span class="ju">DODGE</span><span class="jd">GUARD</span></div>
     <div id="simpleCtl">
       <div class="ctl left">
         <div class="pad">
           <button class="tb sq" data-k="weave">DODGE</button>
           <button class="tb sq guardSimple" data-k="guard">GUARD</button>
         </div>
-        <div class="pad">
+        <div class="pad padMove">
           <button class="tb sq" data-k="left">◀</button>
           <button class="tb sq" data-k="right">▶</button>
         </div>
@@ -151,7 +210,7 @@
           <button class="tb sq" data-k="weave">WEAVE</button>
           <button class="tb sq" data-k="guard">GUARD</button>
         </div>
-        <div class="pad">
+        <div class="pad padMove">
           <button class="tb sq" data-k="left">◀</button>
           <button class="tb sq" data-k="right">▶</button>
         </div>
@@ -203,6 +262,7 @@
 <script src="data.js"></script>
 <script src="settings.js"></script>
 <script src="draw.js"></script>
+<script src="hd.js"></script>
 <script src="fight.js"></script>
 <script src="training.js"></script>
 <script src="gym.js"></script>

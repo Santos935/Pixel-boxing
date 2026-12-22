@@ -67,8 +67,8 @@ function panelHeader(title, extra) {
 }
 function bindBack() { $('backGym').onclick = () => enterGym(); }
 function preview(id, data, w, h, gy, expr) {
-  const c = $(id); if (!c) return; const x = c.getContext('2d'); x.clearRect(0, 0, c.width, c.height);
-  const d = mkDummy(data, 1, Math.round(c.width / 2) - 2, gy || c.height - 4); d.expr = expr || 'happy'; drawBoxer(x, d);
+  const c = $(id); if (!c) return; const x = prepCanvas(c, w, h);
+  const d = mkDummy(data, 1, Math.round(w / 2) - 2, gy || h - 4); d.expr = expr || 'happy'; drawBoxer(x, d);
 }
 
 /* ---------- Create / edit ---------- */
@@ -222,7 +222,7 @@ function renderRing() {
         <button class="btn small ${open && !done ? 'gold' : ''}" data-fight="${i}" ${open ? '' : 'disabled'}>${done ? 'Rematch' : open ? 'FIGHT' : '🔒'}</button></div>`;
     }).join('')}</div></div>`;
   bindBack();
-  OPPONENTS.forEach((o, i) => { const c = $('opp' + i).getContext('2d'); const d = mkDummy(oppData(o), 1, 18, 84); d.expr = 'focus'; c.save(); c.scale(0.5, 0.5); drawBoxer(c, d); c.restore(); });
+  OPPONENTS.forEach((o, i) => { const c = prepCanvas($('opp' + i), 40, 44); const d = mkDummy(oppData(o), 1, 18, 84); d.expr = 'focus'; c.save(); c.scale(0.5, 0.5); drawBoxer(c, d); c.restore(); });
   el.querySelectorAll('[data-fight]').forEach(b => b.onclick = () => startFight(+b.dataset.fight));
   if ($('rivalBtn')) $('rivalBtn').onclick = renderRivalIntro;
   $('practiceBtn').onclick = startPractice;
@@ -244,7 +244,7 @@ function renderRivalIntro() {
       <button class="btn" id="laterBtn">Not now</button><button class="btn" style="background:#9333ea" id="goRival">FIGHT!</button>
     </div></div>`;
   const d = mkDummy(oppData(opp), -1, 36, 84); d.expr = 'angry'; d.state = 'block';
-  const c = $('rivCv').getContext('2d'); drawBoxer(c, d);
+  const c = prepCanvas($('rivCv'), 72, 88); drawBoxer(c, d);
   $('laterBtn').onclick = renderRing;
   $('goRival').onclick = () => startFight(-1, true);
   setScene('panel');
@@ -348,7 +348,14 @@ function press(k) {
 function release(k) { if (k in input.held) input.held[k] = false; }
 
 /* ---------- Layout / loop ---------- */
-function resize() { const s = Math.min(window.innerWidth / W, window.innerHeight / H); cv.style.width = Math.floor(W * s) + 'px'; cv.style.height = Math.floor(H * s) + 'px'; }
+function resize() {
+  const s = Math.min(window.innerWidth / W, window.innerHeight / H), cw = Math.floor(W * s), ch = Math.floor(H * s);
+  cv.style.width = cw + 'px'; cv.style.height = ch + 'px';
+  const dpr = Math.min(window.devicePixelRatio || 1, 2.5), k = isHD() ? Math.max(2, Math.min(6, (cw * dpr) / W)) : 3;
+  const nw = Math.round(W * k), nh = Math.round(H * k);
+  if (cv.width !== nw || cv.height !== nh) { cv.width = nw; cv.height = nh; }
+  SC = cv.width / W;
+}
 window.addEventListener('resize', resize);
 let last = performance.now();
 function loop(now) {
@@ -373,7 +380,7 @@ window.onAndroidBack = () => {
 };
 
 function init() {
-  loadSave(); applySettings();
+  loadSave(); setupJoystick(); applySettings();
   $('verTxt').textContent = 'v' + VERSION;
   $('titleSettings').onclick = () => renderSettings(() => setScene('title'));
   $('gearBtn').onclick = () => renderSettings(() => enterGym());

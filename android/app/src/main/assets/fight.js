@@ -1,6 +1,7 @@
 'use strict';
 /* ================= Fight ================= */
 const cv = $('cv'), ctx = cv.getContext('2d');
+let SC = 3;
 let G = null;
 
 function fighterStats(f) {
@@ -402,11 +403,15 @@ function bar(x, y, w, h, v, col, right) {
   ctx.fillStyle = '#000'; ctx.fillRect(x - 1, y - 1, w + 2, h + 2); ctx.fillStyle = '#3a1020'; ctx.fillRect(x, y, w, h);
   const vw = Math.round(w * clamp(v, 0, 1)); ctx.fillStyle = col; ctx.fillRect(right ? x + w - vw : x, y, vw, h);
 }
-function text(t, x, y, size, col, align) { ctx.font = `bold ${size}px "Courier New",monospace`; ctx.textAlign = align || 'left'; ctx.fillStyle = '#000'; ctx.fillText(t, x + 0.7, y + 0.7); ctx.fillStyle = col; ctx.fillText(t, x, y); }
+function text(t, x, y, size, col, align) { if (isHD()) return textHD(t, x, y, size, col, align); ctx.font = `bold ${size}px "Courier New",monospace`; ctx.textAlign = align || 'left'; ctx.fillStyle = '#000'; ctx.fillText(t, x + 0.7, y + 0.7); ctx.fillStyle = col; ctx.fillText(t, x, y); }
 function renderFight() {
   if (!G) return;
-  ctx.setTransform(3, 0, 0, 3, 0, 0); ctx.imageSmoothingEnabled = false;
-  if (G.slow > 0 && G.zoom) { const z = 1 + 0.22 * Math.min(1, G.slow * 2); ctx.setTransform(3 * z, 0, 0, 3 * z, 3 * G.zoom.x * (1 - z), 3 * G.zoom.y * (1 - z)); }
+  if (isHD()) return renderFightHD();
+  renderFightPixel();
+}
+function renderFightPixel() {
+  ctx.setTransform(SC, 0, 0, SC, 0, 0); ctx.imageSmoothingEnabled = false;
+  if (G.slow > 0 && G.zoom) { const z = 1 + 0.22 * Math.min(1, G.slow * 2); ctx.setTransform(SC * z, 0, 0, SC * z, SC * G.zoom.x * (1 - z), SC * G.zoom.y * (1 - z)); }
   if (G.shake > 0) ctx.translate(Math.round(rand(-2, 2)), Math.round(rand(-2, 2)));
   if (!ringBg) makeRingBg(); ctx.drawImage(ringBg, 0, 0);
   const intro = G.phase === 'intro' && G.round === 1;
@@ -419,7 +424,7 @@ function renderFight() {
   for (const s of G.fx) { ctx.fillStyle = s.col; ctx.fillRect(Math.round(s.x), Math.round(s.y), s.s, s.s); }
   for (const s of G.sparks) { ctx.fillStyle = s.col; ctx.fillRect(Math.round(s.x), Math.round(s.y), 2, 2); }
   ctx.fillStyle = 'rgba(214,40,40,.85)'; ctx.fillRect(0, 170, W, 2);
-  ctx.setTransform(3, 0, 0, 3, 0, 0);
+  ctx.setTransform(SC, 0, 0, SC, 0, 0);
   if (G.whiteT > 0) { ctx.fillStyle = 'rgba(255,255,255,.7)'; ctx.fillRect(0, 0, W, H); }
   if (G.slow > 0) { ctx.fillStyle = 'rgba(0,0,0,.25)'; ctx.fillRect(0, 0, W, 8); ctx.fillRect(0, H - 8, W, 8); }
   const p = G.p, c = G.c;
@@ -446,6 +451,9 @@ function renderFight() {
   if (G.count && G.count.who.isPlayer && !G.count.tko) bar(110, 86, 100, 6, G.count.taps / G.count.need, '#4ade80');
   if (G.banner) text(G.banner, 160, 66, G.banner.length > 12 ? 13 : 22, '#f2c94c', 'center');
   if (G.phase === 'intro' && G.phaseT > G.introLen - 0.7) text('FIGHT!', 160, 90, 18, '#fff', 'center');
+  updateFightButtons(p);
+}
+function updateFightButtons(p) {
   document.querySelectorAll('.tb.sp').forEach(b => b.classList.toggle('ready', p.meter >= 100));
   [0, 1].forEach(s => document.querySelectorAll('[data-k=tech' + (s + 1) + ']').forEach(b => { if (b.style.display === 'none') return; const cd = p.cd[s];
     b.classList.toggle('cool', cd > 0); const t = cd > 0 ? Math.ceil(cd) + 's' : b.dataset.label; if (b.textContent !== t) b.textContent = t; }));

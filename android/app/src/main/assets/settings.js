@@ -1,7 +1,7 @@
 'use strict';
 /* ================= Settings, music, trophies, daily bonus ================= */
 const SETTINGS_KEY = 'pixelboxing_settings';
-const SETTINGS_DEFAULT = { controls: 'simple', size: 'large', difficulty: 'normal', autoGuard: true, music: true, sound: true, vibe: true };
+const SETTINGS_DEFAULT = { art: 'hd', controls: 'simple', size: 'large', difficulty: 'normal', autoGuard: true, music: true, sound: true, vibe: true };
 let settings = Object.assign({}, SETTINGS_DEFAULT);
 try { Object.assign(settings, JSON.parse(localStorage.getItem(SETTINGS_KEY)) || {}); } catch (e) {}
 function saveSettings() { try { localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings)); } catch (e) {} applySettings(); }
@@ -15,6 +15,10 @@ const D = () => DIFF[settings.difficulty] || DIFF.normal;
 const SIZES = { normal: [58, 80], large: [68, 96], huge: [80, 112] };
 
 function applySettings() {
+  document.body.classList.toggle('hd', isHD());
+  hdSC = 0; if (typeof styleButtons === 'function') styleButtons();
+  if (scene === 'fight' || scene === 'gym' || scene === 'train') resize();
+  if (scene === 'title') drawTitle();
   const [s, S] = SIZES[settings.size] || SIZES.large;
   document.documentElement.style.setProperty('--s', s + 'px');
   document.documentElement.style.setProperty('--S', S + 'px');
@@ -119,6 +123,7 @@ function renderSettings(back) {
   el.innerHTML = `<div class="row" style="justify-content:space-between;align-items:center;margin-bottom:8px"><h1>⚙ SETTINGS</h1><button class="btn gold" id="setDone">DONE</button></div>
   <div class="row">
     <div class="col">
+      <div class="card"><h2>ART STYLE</h2>${seg('art', [['hd', '<b>Cinematic</b>Realistic fighters, grand arena, moving camera'], ['pixel', '<b>Pixel</b>The classic blocky look']])}</div>
       <div class="card"><h2>CONTROLS</h2>${seg('controls', [['simple', '<b>Simple</b>Big PUNCH & POWER buttons that pick the right punch and chain combos for you'], ['classic', '<b>Classic</b>A button for every punch']])}</div>
       <div class="card"><h2>BUTTON SIZE</h2>${seg('size', [['normal', 'Normal'], ['large', 'Large'], ['huge', 'Huge']])}</div>
       <div class="card"><h2>AUTO-GUARD</h2>${seg('autoGuard', [[true, '<b>On</b>Your fighter blocks by itself when you\'re not attacking'], [false, '<b>Off</b>Block with the GUARD button']])}</div>

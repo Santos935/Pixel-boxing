@@ -127,17 +127,18 @@ function updateTrain(dt) {
 
 function renderTrain() {
   if (!T) return;
-  ctx.setTransform(3, 0, 0, 3, 0, 0); ctx.imageSmoothingEnabled = false;
-  if (!trainBg) makeGymBg(); ctx.drawImage(trainBg, 0, 0);
+  ctx.setTransform(SC, 0, 0, SC, 0, 0); ctx.imageSmoothingEnabled = isHD();
+  if (isHD()) { ensureHD(); ctx.drawImage(trainHD, 0, 0, W, H); } else { if (!trainBg) makeGymBg(); ctx.drawImage(trainBg, 0, 0); }
   ctx.fillStyle = 'rgba(10,8,20,.45)'; ctx.fillRect(0, 0, W, H);
   const me = T.me, info = TRAIN_INFO[T.type];
   if (T.type === 'heavy') {
     const bx = 182, top = 34, ang = T.bagA * 0.25;
+    if (isHD()) drawHeavyBagHD(ctx, bx, top, ang); else {
     ctx.save(); ctx.translate(bx, top); ctx.rotate(ang);
     ctx.fillStyle = '#9ca3af'; ctx.fillRect(-1, 0, 2, 26);
     ctx.fillStyle = '#140f1f'; ctx.fillRect(-10, 25, 20, 62); ctx.fillStyle = '#b91c1c'; ctx.fillRect(-9, 26, 18, 60);
     ctx.fillStyle = '#7f1d1d'; ctx.fillRect(-9, 26, 4, 60); ctx.fillStyle = '#f4f1ea'; ctx.fillRect(-9, 40, 18, 2); ctx.fillRect(-9, 70, 18, 2);
-    ctx.restore();
+    ctx.restore(); }
     drawBoxer(ctx, me);
     const bx0 = 80, bw = 160, by = 26;
     ctx.fillStyle = '#000'; ctx.fillRect(bx0 - 2, by - 2, bw + 4, 12); ctx.fillStyle = '#3a1020'; ctx.fillRect(bx0, by, bw, 8);
@@ -147,9 +148,10 @@ function renderTrain() {
   }
   if (T.type === 'speed') {
     const sx = 170, sy = 82;
-    ctx.fillStyle = '#5b3a1e'; ctx.fillRect(sx - 18, sy - 22, 36, 5); ctx.fillStyle = '#3b2412'; ctx.fillRect(sx - 2, sy - 40, 4, 18);
+    if (!isHD()) { ctx.fillStyle = '#5b3a1e'; ctx.fillRect(sx - 18, sy - 22, 36, 5); ctx.fillStyle = '#3b2412'; ctx.fillRect(sx - 2, sy - 40, 4, 18); }
     const wob = Math.sin(T.t * 40) * 5 * T.bagW;
-    ctx.fillStyle = '#140f1f'; ctx.fillRect(sx - 6 + wob, sy - 18, 12, 15); ctx.fillStyle = '#d97706'; ctx.fillRect(sx - 5 + wob, sy - 17, 10, 13);
+    if (isHD()) drawSpeedBagHD(ctx, sx, sy, wob); else {
+    ctx.fillStyle = '#140f1f'; ctx.fillRect(sx - 6 + wob, sy - 18, 12, 15); ctx.fillStyle = '#d97706'; ctx.fillRect(sx - 5 + wob, sy - 17, 10, 13); }
     drawBoxer(ctx, me);
     const tx = 40, tw = 240, hitX = 70;
     ctx.fillStyle = 'rgba(0,0,0,.6)'; ctx.fillRect(tx, 18, tw, 30);
@@ -169,6 +171,7 @@ function renderTrain() {
     const drawRope = () => {
       const ax = me.x - 13, bx = me.x + 15, midY = -39 + -41 * Math.cos(th) + 166 - 2;
       const cy2 = 2 * midY - hy;
+      if (isHD()) { ctx.strokeStyle = '#fbbf24'; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.moveTo(ax, hy); ctx.quadraticCurveTo(me.x, cy2, bx, hy); ctx.stroke(); return; }
       ctx.fillStyle = '#f2c94c';
       for (let i = 0; i <= 24; i++) { const u = i / 24, x = (1 - u) * (1 - u) * ax + 2 * u * (1 - u) * me.x + u * u * bx, y = (1 - u) * (1 - u) * hy + 2 * u * (1 - u) * cy2 + u * u * hy; ctx.fillRect(Math.round(x), Math.round(y), 2, 2); }
     };

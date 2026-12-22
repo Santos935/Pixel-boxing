@@ -80,7 +80,7 @@ function expression(f) {
   return f.hp / f.maxHp < 0.3 ? 'tired' : 'normal';
 }
 
-function drawBoxer(ctx, f) {
+function drawBoxerPixel(ctx, f) {
   const d = f.data, pz = pose(f), sc = BUILDS[d.build].scale, cos = resolveCos(d);
   const fl = f.flash > 0, OL = fl ? '#ffffff' : '#140f1f';
   const C = c => fl ? '#ffffff' : c;
@@ -198,10 +198,17 @@ function drawFace(R, hx, hy, ex, mg, brow, f) {
 }
 
 function drawTitle() {
-  const c = $('titleCv'), x = c.getContext('2d');
+  const c = $('titleCv'), x = prepCanvas(c, 240, 100);
+  if (isHD()) {
+    const g = x.createLinearGradient(0, 0, 0, 100); g.addColorStop(0, '#060818'); g.addColorStop(1, '#1a1f3d'); x.fillStyle = g; x.fillRect(0, 0, 240, 100);
+    for (let i = 0; i < 5; i++) { const wx = 12 + i * 48, wg = x.createLinearGradient(0, 6, 0, 60); wg.addColorStop(0, '#1e3a8a'); wg.addColorStop(1, '#60a5fa'); x.fillStyle = wg; arch(x, wx, 6, 20, 52); x.fill(); }
+    const fg = x.createLinearGradient(0, 78, 0, 100); fg.addColorStop(0, '#4a1018'); fg.addColorStop(1, '#2a070c'); x.fillStyle = fg; x.fillRect(0, 78, 240, 22);
+    x.fillStyle = '#d4a63a'; x.fillRect(0, 78, 240, 0.8);
+  } else {
   x.fillStyle = '#120f1d'; x.fillRect(0, 0, 240, 100);
   x.fillStyle = '#2a2342'; x.fillRect(0, 78, 240, 22);
   ['#d62828', '#f4f1ea', '#1d4ed8'].forEach((col, i) => { x.fillStyle = col; x.fillRect(0, 34 + i * 12, 240, 2); });
+  }
   const a = mkDummy({ skin: 2, hairColor: 0, style: 1, trunks: '#d62828', gloves: '#f2c94c', stance: 'peekaboo', build: 'middle', cos: { head: 'band_white', pattern: 'pat_flames' } }, 1, 92, 96);
   const b = mkDummy({ skin: 1, hairColor: 2, style: 0, trunks: '#1d4ed8', gloves: '#ffffff', stance: 'outboxer', build: 'middle', cos: { pattern: 'pat_stripe' } }, -1, 150, 96);
   b.state = 'punch'; b.punch = { def: PUNCHES.jab, s: 10, a: 10, r: 10 }; b.t = 12;
